@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quero Tela - Aplicativo de Chamadas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+        }
+        input, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            box-sizing: border-box;
+        }
+        input {
+            background: #2a2a2a;
+            color: #fff;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button.secondary {
+            background-color: transparent;
+            color: #4da6ff;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+        button.secondary:hover {
+            text-decoration: underline;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .profile-info {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: #28a745;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 0 auto 10px auto;
+            color: #fff;
+        }
+        video {
+            width: 100%;
+            height: 350px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background-color: #000;
+            object-fit: cover;
+            margin-bottom: 20px;
+        }
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            width: 300px;
+        }
+        .modal-content button {
+            margin-top: 10px;
+            background-color: #007bff;
+        }
+        .modal-content button.cancel {
+            background-color: #dc3545;
+        }
+        .error-msg {
+            color: #ff4d4d;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .success-msg {
+            color: #28a745;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .search-box-container {
+            width: 100%;
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        .app-title {
+            color: #28a745;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Tela de Cadastro -->
+    <div id="signupScreen" class="card">
+        <h2 class="app-title">Quero Tela</h2>
+        <h3>Bem-vindo! Crie sua conta</h3>
+        <input type="text" id="signupName" placeholder="Nome completo">
+        <input type="email" id="signupEmail" placeholder="E-mail">
+        <input type="password" id="signupPassword" placeholder="Senha">
+        <button id="signupBtn">Cadastrar</button>
+        <div id="signupError" class="error-msg"></div>
+        <button class="secondary" id="goToLoginFromSignup">Já tem uma conta? Faça login</button>
+    </div>
+
+    <!-- 2. Tela de Login -->
+    <div id="loginScreen" class="card hidden">
+        <h2 class="app-title">Quero Tela</h2>
+        <h3>Bem-vindo de volta! Faça login</h3>
+        <input type="email" id="loginEmail" placeholder="E-mail">
+        <input type="password" id="loginPassword" placeholder="Senha">
+        <button id="loginBtn">Entrar</button>
+        <div id="loginError" class="error-msg"></div>
+        <button class="secondary" id="forgotPasswordBtn">Esqueceu sua senha?</button>
+        <button class="secondary" id="goToSignupFromLogin">Não tem conta? Cadastre-se</button>
+    </div>
+
+    <!-- 3. Tela de Redefinição de Senha -->
+    <div id="forgotScreen" class="card hidden">
+        <h2 class="app-title">Quero Tela</h2>
+        <h3>Recuperar Senha</h3>
+        <p style="font-size: 13px; color: #aaa;">Insira seu e-mail cadastrado para redefinir a senha.</p>
+        <input type="email" id="forgotEmail" placeholder="E-mail cadastrado">
+        <button id="sendResetBtn">Enviar Instruções</button>
+        <div id="forgotMsg"></div>
+        <button class="secondary" id="backToLoginBtn">Voltar ao Login</button>
+    </div>
+
+    <!-- 4. Painel Inicial (Dashboard) -->
+    <div id="dashboardScreen" class="container hidden">
+        <h2 class="app-title" style="margin-top: 0;">Quero Tela</h2>
+        <div class="profile-info">
+            <div id="userAvatar" class="profile-avatar">A</div>
+            <h3 id="dashboardWelcomeName" style="margin: 5px 0;">Bem-vindo!</h3>
+            <p id="dashboardEmail" style="color: #aaa; margin: 0; font-size: 14px;"></p>
+        </div>
+        
+        <hr style="width: 100%; border: 0; border-top: 1px solid #444; margin-bottom: 20px;">
+
+        <div class="search-box-container">
+            <h4 style="margin: 0 0 10px 0; font-size: 15px;">Entrar em uma Chamada por ID</h4>
+            <input type="text" id="searchCallIdInput" placeholder="Digite o ID da chamada (ex: sala-123)">
+            <button id="joinCallByIdBtn" style="background-color: #007bff;">Entrar na Chamada</button>
+        </div>
+
+        <button id="startNewCallBtn" style="background-color: #28a745;">Criar Nova Chamada com ID Próprio</button>
+        <button id="logoutDashboardBtn" style="background-color: #dc3545; margin-top: 10px;">Sair da Conta</button>
+    </div>
+
+    <!-- 5. Tela de Chamada e Mídia -->
+    <div id="callScreen" class="container hidden" style="max-width: 800px;">
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 15px;">
+            <div>
+                <h3 id="activeCallTitle" style="margin: 0;">Quero Tela - Chamada Ativa</h3>
+                <span id="displayCallId" style="font-size: 13px; color: #28a745; font-weight: bold;"></span>
+            </div>
+            <button id="backToDashboardBtn" style="width: auto; padding: 8px 15px; background-color: #6c757d; margin: 0;">Voltar ao Painel</button>
+        </div>
+
+        <video id="mediaVideo" autoplay playsinline></video>
+
+        <button id="openMediaSelectorBtn" style="max-width: 300px;">Selecionar Transmissão / Câmera</button>
+    </div>
+
+    <!-- Modal de Seleção de Mídia -->
+    <div id="mediaModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>O que deseja transmitir?</h3>
+            <button id="selectFrontCam">Câmera Frontal</button>
+            <button id="selectRearCam">Câmera Traseira</button>
+            <button id="selectScreen">Tela Inteira</button>
+            <button id="closeModalBtn" class="cancel">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        const signupScreen = document.getElementById('signupScreen');
+        const loginScreen = document.getElementById('loginScreen');
+        const forgotScreen = document.getElementById('forgotScreen');
+        const dashboardScreen = document.getElementById('dashboardScreen');
+        const callScreen = document.getElementById('callScreen');
+
+        const signupName = document.getElementById('signupName');
+        const signupEmail = document.getElementById('signupEmail');
+        const signupPassword = document.getElementById('signupPassword');
+        const signupBtn = document.getElementById('signupBtn');
+        const signupError = document.getElementById('signupError');
+        const goToLoginFromSignup = document.getElementById('goToLoginFromSignup');
+
+        const loginEmail = document.getElementById('loginEmail');
+        const loginPassword = document.getElementById('loginPassword');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginError = document.getElementById('loginError');
+        const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+        const goToSignupFromLogin = document.getElementById('goToSignupFromLogin');
+
+        const forgotEmail = document.getElementById('forgotEmail');
+        const sendResetBtn = document.getElementById('sendResetBtn');
+        const forgotMsg = document.getElementById('forgotMsg');
+        const backToLoginBtn = document.getElementById('backToLoginBtn');
+
+        const dashboardWelcomeName = document.getElementById('dashboardWelcomeName');
+        const dashboardEmail = document.getElementById('dashboardEmail');
+        const userAvatar = document.getElementById('userAvatar');
+        
+        const searchCallIdInput = document.getElementById('searchCallIdInput');
+        const joinCallByIdBtn = document.getElementById('joinCallByIdBtn');
+        const startNewCallBtn = document.getElementById('startNewCallBtn');
+        const logoutDashboardBtn = document.getElementById('logoutDashboardBtn');
+
+        const backToDashboardBtn = document.getElementById('backToDashboardBtn');
+        const displayCallId = document.getElementById('displayCallId');
+        const mediaVideo = document.getElementById('mediaVideo');
+        const openMediaSelectorBtn = document.getElementById('openMediaSelectorBtn');
+        const mediaModal = document.getElementById('mediaModal');
+        const selectFrontCam = document.getElementById('selectFrontCam');
+        const selectRearCam = document.getElementById('selectRearCam');
+        const selectScreen = document.getElementById('selectScreen');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        let currentStream = null;
+        let currentUser = null;
+        let activeCallId = null;
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem('app_users') || '[]');
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem('app_users', JSON.stringify(users));
+        }
+
+        goToLoginFromSignup.addEventListener('click', () => {
+            signupScreen.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+            signupError.textContent = '';
+        });
+
+        goToSignupFromLogin.addEventListener('click', () => {
+            loginScreen.classList.add('hidden');
+            signupScreen.classList.remove('hidden');
+            loginError.textContent = '';
+        });
+
+        forgotPasswordBtn.addEventListener('click', () => {
+            loginScreen.classList.add('hidden');
+            forgotScreen.classList.remove('hidden');
+            forgotMsg.textContent = '';
+        });
+
+        backToLoginBtn.addEventListener('click', () => {
+            forgotScreen.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+        });
+
+        signupBtn.addEventListener('click', () => {
+            const name = signupName.value.trim();
+            const email = signupEmail.value.trim().toLowerCase();
+            const password = signupPassword.value;
+
+            if (!name || !email || !password) {
+                signupError.textContent = 'Preencha todos os campos.';
+                return;
+            }
+
+            let users = getUsers();
+            const existingUser = users.find(u => u.email === email);
+
+            if (existingUser) {
+                signupError.textContent = 'E-mail já cadastrado. Redirecionando para login...';
+                setTimeout(() => {
+                    signupScreen.classList.add('hidden');
+                    loginScreen.classList.remove('hidden');
+                    loginEmail.value = email;
+                    signupError.textContent = '';
+                }, 1500);
+                return;
+            }
+
+            users.push({ name, email, password });
+            saveUsers(users);
+
+            currentUser = { name, email };
+            showDashboard();
+        });
+
+        loginBtn.addEventListener('click', () => {
+            const email = loginEmail.value.trim().toLowerCase();
+            const password = loginPassword.value;
+
+            if (!email || !password) {
+                loginError.textContent = 'Preencha e-mail e senha.';
+                return;
+            }
+
+            let users = getUsers();
+            const user = users.find(u => u.email === email && u.password === password);
+
+            if (!user) {
+                loginError.textContent = 'E-mail ou senha incorretos.';
+                return;
+            }
+
+            loginError.textContent = '';
+            currentUser = { name: user.name, email: user.email };
+            showDashboard();
+        });
+
+        sendResetBtn.addEventListener('click', () => {
+            const email = forgotEmail.value.trim().toLowerCase();
+            if (!email) {
+                forgotMsg.className = 'error-msg';
+                forgotMsg.textContent = 'Digite seu e-mail.';
+                return;
+            }
+
+            let users = getUsers();
+            const user = users.find(u => u.email === email);
+
+            if (!user) {
+                forgotMsg.className = 'error-msg';
+                forgotMsg.textContent = 'E-mail não encontrado.';
+                return;
+            }
+
+            forgotMsg.className = 'success-msg';
+            forgotMsg.textContent = 'Instruções enviadas para o seu e-mail!';
+        });
+
+        function showDashboard() {
+            dashboardWelcomeName.textContent = `Olá, ${currentUser.name}!`;
+            dashboardEmail.textContent = currentUser.email;
+            userAvatar.textContent = currentUser.name.charAt(0).toUpperCase();
+
+            signupScreen.classList.add('hidden');
+            loginScreen.classList.add('hidden');
+            forgotScreen.classList.add('hidden');
+            callScreen.classList.add('hidden');
+            dashboardScreen.classList.remove('hidden');
+        }
+
+        startNewCallBtn.addEventListener('click', () => {
+            activeCallId = 'sala-' + Math.floor(100000 + Math.random() * 900000);
+            openCallScreen(activeCallId);
+        });
+
+        joinCallByIdBtn.addEventListener('click', () => {
+            const callId = searchCallIdInput.value.trim();
+            if (!callId) {
+                alert('Por favor, digite um ID de chamada válido na barra de pesquisa.');
+                return;
+            }
+            activeCallId = callId;
+            openCallScreen(activeCallId);
+        });
+
+        function openCallScreen(callId) {
+            displayCallId.textContent = `ID da Chamada: ${callId}`;
+            dashboardScreen.classList.add('hidden');
+            callScreen.classList.remove('hidden');
+        }
+
+        backToDashboardBtn.addEventListener('click', () => {
+            stopCurrentStream();
+            mediaVideo.srcObject = null;
+            callScreen.classList.add('hidden');
+            dashboardScreen.classList.remove('hidden');
+            searchCallIdInput.value = '';
+        });
+
+        logoutDashboardBtn.addEventListener('click', () => {
+            currentUser = null;
+            dashboardScreen.classList.add('hidden');
+            signupScreen.classList.remove('hidden');
+            signupName.value = '';
+            signupEmail.value = '';
+            signupPassword.value = '';
+        });
+
+        openMediaSelectorBtn.addEventListener('click', () => {
+            mediaModal.classList.remove('hidden');
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            mediaModal.classList.add('hidden');
+        });
+
+        function stopCurrentStream() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        selectFrontCam.addEventListener('click', async () => {
+            stopCurrentStream();
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' },
+                    audio: true
+                });
+                mediaVideo.srcObject = currentStream;
+                mediaModal.classList.add('hidden');
+            } catch (err) {
+                alert('Erro ao acessar a câmera frontal: ' + err.message);
+            }
+        });
+
+        selectRearCam.addEventListener('click', async () => {
+            stopCurrentStream();
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { exact: 'environment' } },
+                    audio: true
+                });
+                mediaVideo.srcObject = currentStream;
+                mediaModal.classList.add('hidden');
+            } catch (err) {
+                alert('Erro ou câmera traseira indisponível: ' + err.message);
+            }
+        });
+
+        selectScreen.addEventListener('click', async () => {
+            stopCurrentStream();
+            try {
+                currentStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true,
+                    audio: true
+                });
+                mediaVideo.srcObject = currentStream;
+                mediaModal.classList.add('hidden');
+
+                currentStream.getVideoTracks()[0].onended = () => {
+                    mediaVideo.srcObject = null;
+                };
+            } catch (err) {
+                alert('Erro ao compartilhar a tela: ' + err.message);
+            }
+        });
+    </script>
+
+</body>
+</html>
